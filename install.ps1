@@ -40,7 +40,7 @@ $apps = @(
       "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" = "$repo\windows-terminal\settings.json"
   } },
   # PowerToys and Command Palette rewrite their own settings, so they are copied while both are stopped.
-  @{ Id = "Microsoft.PowerToys"; Pre = { Wait-CommandPalette; Stop-PowerToys }; Copies = $powerToysCopies; Post = { Start-PowerToys } },
+  @{ Id = "Microsoft.PowerToys"; Pre = { Initialize-CommandPalette; Stop-PowerToys }; Copies = $powerToysCopies; Post = { Start-PowerToys } },
   @{ Id = "Microsoft.PowerShell"; Links = @{
       "$docs\PowerShell\Microsoft.PowerShell_profile.ps1"        = "$repo\powershell\Microsoft.PowerShell_profile.ps1"
       "$docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" = "$repo\powershell\Microsoft.PowerShell_profile.ps1"
@@ -153,9 +153,9 @@ function Find-PowerToys {
 }
 
 # PowerToys setup registers the Command Palette package; if that failed, PowerToys does it on start.
-# Wait for it, so settings aren't copied into a package folder that Windows has yet to set up.
+# Start PowerToys and wait for it, so settings aren't copied into a package folder that Windows has yet to set up.
 # Only Windows creates the Settings subfolder, so it shows that registration has happened.
-function Wait-CommandPalette {
+function Initialize-CommandPalette {
   $ready = "$commandPaletteData\Settings"
   if ((Test-Path $ready) -or -not (Find-PowerToys)) { return }
   Write-Host "waiting for PowerToys to set up Command Palette..."
