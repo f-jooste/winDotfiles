@@ -1,5 +1,5 @@
 # dotfiles
-Windows configs: YASB, GlazeWM, Neovim (LazyVim), PowerShell 7 + Oh My Posh, Windows Terminal, fastfetch, Claude Code. Also installs the Claude desktop app and Claude Code CLI via winget (install-only, nothing linked for the desktop app).
+Windows configs: YASB, GlazeWM, Neovim (LazyVim), PowerShell 7 + Oh My Posh, Windows Terminal, fastfetch, Claude Code. Also installs the Claude desktop app, Claude Code CLI, and the Helium browser via winget (desktop app and Helium are install-only).
 
 `install.ps1` is the single entry point. Per app: installs via winget if missing, links its configs (Windows Terminal is copied), and asks whether GlazeWM should run on startup and whether fastfetch should run on each terminal launch (stored in `~\.config\fastfetch\run-on-launch`, not in the repo; re-run to change). Aborts if symlinks unavailable.
 

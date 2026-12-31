@@ -42,6 +42,7 @@ $apps = @(
       "$env:USERPROFILE\.config\fastfetch\config.jsonc" = "$repo\fastfetch\config.jsonc"
   }; Post = { Set-FastfetchOnLaunch } },
   @{ Id = "DEVCOM.JetBrainsMonoNerdFont" },
+  @{ Id = "ImputNet.Helium" },
   @{ Id = "Anthropic.Claude" },
   # Only CLAUDE.md and skills are linked; settings.json holds machine paths so it stays local.
   # AlwaysBackup: Claude Code may exist from a non-winget install, so winget can't tell if real files are there.
