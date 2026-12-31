@@ -2,6 +2,7 @@ In all interactions, be extremely concise and sacrifice grammar for the sake of 
 
 ## Git and GitHub
 Never ever interact with git. If an action needs to be completed on git or github, give me instructions on how to manually perform the task.
+Never add Co-Authored-By or "Generated with Claude Code" lines to commits or PRs.
 
 ## Plans
 
