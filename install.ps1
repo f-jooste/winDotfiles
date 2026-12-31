@@ -21,6 +21,10 @@ Get-ChildItem "$repo\powertoys" -Recurse -File -ErrorAction Stop | ForEach-Objec
   $powerToysCopies["$env:LOCALAPPDATA\Microsoft\PowerToys$($_.FullName.Substring("$repo\powertoys".Length))"] = $_.FullName
 }
 
+# Command Palette ships with PowerToys but keeps its settings in its own app package data.
+$commandPaletteData = "$env:LOCALAPPDATA\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe"
+$powerToysCopies["$commandPaletteData\LocalState\settings.json"] = "$repo\command-palette\settings.json"
+
 # Each app: winget Id + Links (link path = repo target). Install-only apps have no Links.
 # Pre runs after the install but before files are linked/copied; Post runs after.
 $apps = @(
@@ -35,8 +39,8 @@ $apps = @(
   @{ Id = "Microsoft.WindowsTerminal"; Copies = @{
       "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" = "$repo\windows-terminal\settings.json"
   } },
-  # PowerToys rewrites its own settings, so they are copied while it is stopped.
-  @{ Id = "Microsoft.PowerToys"; Pre = { Stop-PowerToys }; Copies = $powerToysCopies; Post = { Start-PowerToys } },
+  # PowerToys and Command Palette rewrite their own settings, so they are copied while both are stopped.
+  @{ Id = "Microsoft.PowerToys"; Pre = { Wait-CommandPalette; Stop-PowerToys }; Copies = $powerToysCopies; Post = { Start-PowerToys } },
   @{ Id = "Microsoft.PowerShell"; Links = @{
       "$docs\PowerShell\Microsoft.PowerShell_profile.ps1"        = "$repo\powershell\Microsoft.PowerShell_profile.ps1"
       "$docs\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" = "$repo\powershell\Microsoft.PowerShell_profile.ps1"
@@ -143,6 +147,23 @@ function Copy-Config($path, $source, $backup) {
   Write-Host "copied $path"
 }
 
+function Find-PowerToys {
+  @("$env:LOCALAPPDATA\PowerToys\PowerToys.exe", "$env:ProgramFiles\PowerToys\PowerToys.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
+# PowerToys setup registers the Command Palette package; if that failed, PowerToys does it on start.
+# Wait for it, so settings aren't copied into a package folder that Windows has yet to set up.
+# Only Windows creates the Settings subfolder, so it shows that registration has happened.
+function Wait-CommandPalette {
+  $ready = "$commandPaletteData\Settings"
+  if ((Test-Path $ready) -or -not (Find-PowerToys)) { return }
+  Write-Host "waiting for PowerToys to set up Command Palette..."
+  Start-PowerToys
+  for ($i = 0; $i -lt 120 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 500 }
+  if (-not (Test-Path $ready)) { Write-Warning "Command Palette is not set up yet; if its settings are missing later, re-run this script." }
+}
+
 # Force-stops PowerToys and Command Palette so neither writes its settings on exit.
 # A fresh install launches PowerToys, which then relaunches itself, so wait for 2s with nothing running.
 function Stop-PowerToys {
@@ -160,8 +181,7 @@ function Stop-PowerToys {
 # --dont-elevate makes PowerToys relaunch itself through Explorer without admin rights.
 # On start it also registers its own login task, because the copied settings have startup on.
 function Start-PowerToys {
-  $exe = @("$env:LOCALAPPDATA\PowerToys\PowerToys.exe", "$env:ProgramFiles\PowerToys\PowerToys.exe") |
-    Where-Object { Test-Path $_ } | Select-Object -First 1
+  $exe = Find-PowerToys
   if (-not $exe) { Write-Warning "PowerToys.exe not found; start PowerToys by hand."; return }
   Start-Process $exe -ArgumentList '--dont-elevate'
   Write-Host "started PowerToys"
