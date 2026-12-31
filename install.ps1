@@ -50,7 +50,9 @@ $apps = @(
   # LazyVim dependencies
   @{ Id = "Git.Git" },
   @{ Id = "BurntSushi.ripgrep.MSVC" },
-  @{ Id = "sharkdp.fd" }
+  @{ Id = "sharkdp.fd" },
+  # Keep last: its login prompt is the installer's final step.
+  @{ Id = "GitHub.cli"; Post = { Connect-GitHub } }
 )
 
 function Test-Installed($id) {
@@ -113,6 +115,16 @@ function Set-FastfetchOnLaunch {
     Remove-Item $marker -Force -ErrorAction SilentlyContinue
     Write-Host "fastfetch will not run on launch"
   }
+}
+
+# Optionally log in to GitHub. gh asks its own questions (host, protocol, SSH key, sign-in method).
+function Connect-GitHub {
+  if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Write-Warning "gh not found; skipping GitHub login."; return }
+  gh auth status --active *> $null
+  if ($LASTEXITCODE -eq 0) { Write-Host "already logged in to GitHub"; return }
+  if ((Read-Host "Log in to GitHub? (y/n)") -notmatch '^[yY]') { return }
+  gh auth login
+  if ($LASTEXITCODE -ne 0) { Write-Warning "GitHub login not completed; run 'gh auth login' to try again." }
 }
 
 function Copy-Config($path, $source, $backup) {
